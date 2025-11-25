@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Week 4: RAID Architectures Revision</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050b14;
+            --text-color: #e2e8f0;
+            --accent-color: #00f2ff;
+            --secondary-accent: #7000ff;
+            --glass-bg: rgba(20, 25, 40, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --slide-width: 900px;
+            --slide-height: 650px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1500px;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #1a2035 0%, #050b14 100%);
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--secondary-accent);
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .orb-2 {
+            width: 500px;
+            height: 500px;
+            background: var(--accent-color);
+            bottom: -150px;
+            right: -150px;
+            animation-delay: -5s;
+        }
+
+        .orb-3 {
+            width: 300px;
+            height: 300px;
+            background: #ff0055;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse 15s infinite alternate;
+            opacity: 0.2;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(50px, 50px); }
+            50% { transform: translate(0, 100px); }
+            75% { transform: translate(-50px, 50px); }
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.2; }
+            100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0.1; }
+        }
+
+        /* Slider Container */
+        .slider-container {
+            position: relative;
+            width: var(--slide-width);
+            height: var(--slide-height);
+            transform-style: preserve-3d;
+        }
+
+        /* Slide Styles */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 4rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            backdrop-filter: blur(20px);
+            box-shadow: 
+                0 0 0 1px rgba(255, 255, 255, 0.05),
+                0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                inset 0 0 100px rgba(0,0,0,0.2);
+            opacity: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            pointer-events: none;
+            transform-origin: center center;
+            transition: all 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+            overflow: hidden;
+        }
+
+        /* Slide Transitions */
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0) scale(1) rotateY(0deg);
+            pointer-events: all;
+            z-index: 10;
+        }
+
+        .slide.prev {
+            opacity: 0;
+            transform: translateX(-50%) scale(0.8) rotateY(20deg);
+            filter: blur(10px);
+            z-index: 5;
+        }
+
+        .slide.next {
+            opacity: 0;
+            transform: translateX(50%) scale(0.8) rotateY(-20deg);
+            filter: blur(10px);
+            z-index: 5;
+        }
+
+        /* Typography & Content Animations */
+        h1, h2 {
+            background: linear-gradient(135deg, #fff 0%, var(--accent-color) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 2rem;
+            line-height: 1.1;
+            filter: drop-shadow(0 0 20px rgba(0, 242, 255, 0.3));
+        }
+
+        h1 { 
+            font-size: 4.5rem; 
+            font-weight: 800; 
+            text-align: center;
+            letter-spacing: -2px;
+        }
+
+        h2 { 
+            font-size: 3rem; 
+            font-weight: 700; 
+            border-bottom: 2px solid rgba(255,255,255,0.1); 
+            padding-bottom: 1rem;
+            display: inline-block;
+        }
+
+        p, li {
+            font-size: 1.3rem;
+            line-height: 1.7;
+            color: #cbd5e1;
+            margin-bottom: 1rem;
+        }
+
+        ul {
+            list-style: none;
+        }
+
+        li {
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        li::before {
+            content: '>';
+            position: absolute;
+            left: 0;
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .highlight {
+            color: var(--accent-color);
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.4);
+        }
+
+        /* Internal Element Animations */
+        .slide.active h1, 
+        .slide.active h2 {
+            animation: slideDown 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        .slide.active p, 
+        .slide.active li, 
+        .slide.active .card,
+        .slide.active table {
+            opacity: 0;
+            animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        /* Staggered Delays */
+        .slide.active *:nth-child(1) { animation-delay: 0.1s; }
+        .slide.active *:nth-child(2) { animation-delay: 0.2s; }
+        .slide.active *:nth-child(3) { animation-delay: 0.3s; }
+        .slide.active *:nth-child(4) { animation-delay: 0.4s; }
+        .slide.active *:nth-child(5) { animation-delay: 0.5s; }
+        .slide.active *:nth-child(6) { animation-delay: 0.6s; }
+        
+        /* Specific Staggering for Lists and Grids */
+        .slide.active ul li:nth-child(1) { animation-delay: 0.4s; }
+        .slide.active ul li:nth-child(2) { animation-delay: 0.5s; }
+        .slide.active ul li:nth-child(3) { animation-delay: 0.6s; }
+        
+        .slide.active .grid-2 > *:nth-child(1) { animation-delay: 0.3s; }
+        .slide.active .grid-2 > *:nth-child(2) { animation-delay: 0.5s; }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Components */
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 1rem;
+            border-radius: 12px;
+            overflow: hidden;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .comparison-table th, .comparison-table td {
+            padding: 1.2rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .comparison-table th {
+            background: rgba(255,255,255,0.05);
+            color: var(--accent-color);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+
+        .comparison-table tr:hover td {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: start;
+        }
+
+        .card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5);
+            border-color: var(--accent-color);
+        }
+
+        /* Controls */
+        .controls {
+            position: absolute;
+            bottom: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 1.5rem;
+            z-index: 100;
+        }
+
+        .btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-family: inherit;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background: var(--accent-color);
+            color: #000;
+            box-shadow: 0 0 20px var(--accent-color);
+            transform: translateY(-3px);
+            border-color: var(--accent-color);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .progress-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary-accent), var(--accent-color));
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+
+        .slide-number {
+            position: absolute;
+            bottom: 2rem;
+            right: 2.5rem;
+            font-size: 1rem;
+            color: rgba(255,255,255,0.3);
+            font-family: monospace;
+        }
+
+        /* Utility for text gradients */
+        .text-gradient {
+            background: linear-gradient(to right, var(--accent-color), #fff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Floating Animation for specific elements */
+        .float-anim {
+            animation: floatElement 6s ease-in-out infinite;
+        }
+
+        @keyframes floatElement {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* RAID Diagram Styles */
+        .raid-demo {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            padding: 1.5rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 16px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+        }
+        .disk {
+            width: 60px;
+            height: 100px;
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 8px;
+            position: relative;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            padding: 5px;
+            gap: 4px;
+            transition: transform 0.3s;
+        }
+        .disk:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-color);
+        }
+        .disk::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 6px;
+            background: #10b981; /* Green LED */
+            border-radius: 50%;
+            box-shadow: 0 0 5px #10b981;
+            animation: blink 2s infinite;
+        }
+        .disk::after {
+            content: 'HDD';
+            position: absolute;
+            bottom: -20px;
+            font-size: 10px;
+            color: #64748b;
+            font-weight: 600;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        
+        .block {
+            width: 100%;
+            height: 20px;
+            border-radius: 4px;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #000;
+            font-weight: 800;
+            opacity: 0;
+        }
+        
+        /* Only animate when slide is active */
+        .slide.active .block {
+            animation: dropIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        .block.d { background: var(--accent-color); box-shadow: 0 0 8px var(--accent-color); }
+        .block.p { background: #ff0055; color: white; box-shadow: 0 0 8px #ff0055; }
+        .block.m { background: var(--secondary-accent); color: white; box-shadow: 0 0 8px var(--secondary-accent); }
+        .block.q { background: #fbbf24; color: black; box-shadow: 0 0 8px #fbbf24; }
+        
+        @keyframes dropIn {
+            0% { transform: translateY(-150px) scale(0.5); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* MCQ Styles */
+        .mcq-container {
+            display: grid;
+            gap: 1rem;
+            margin-top: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            width: 100%;
+        }
+
+        .mcq-option {
+            padding: 1.2rem;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            font-size: 1.1rem;
+            color: var(--text-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mcq-option:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateX(5px);
+            border-color: var(--accent-color);
+        }
+
+        .mcq-option.correct {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: #10b981;
+            color: #10b981;
+            font-weight: bold;
+        }
+        
+        .mcq-option.correct::after {
+            content: '✔';
+            position: absolute;
+            right: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .mcq-option.wrong {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            color: #ef4444;
+            opacity: 0.6;
+        }
+
+        .mcq-option.wrong::after {
+            content: '✖';
+            position: absolute;
+            right: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+
+    </style>
+</head>
+<body>
+
+    <div class="bg-animation">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <div class="slider-container">
+        <!-- Slide 1: Title -->
+        <div class="slide active">
+            <div style="text-align: center; width: 100%;">
+                <p style="color: var(--accent-color); letter-spacing: 4px; text-transform: uppercase; font-size: 1rem; margin-bottom: 1rem;">Lecture Revision</p>
+                <h1>Week 4: RAID<br>Architectures</h1>
+                <p style="font-size: 1.5rem; opacity: 0.8; max-width: 600px; margin: 2rem auto;">
+                    Understanding Data Redundancy, Performance, and Reliability
+                </p>
+                <div style="margin-top: 3rem; display: inline-block; padding: 1rem 2rem; background: rgba(255,255,255,0.05); border-radius: 50px; border: 1px solid rgba(255,255,255,0.1);">
+                    <p style="margin: 0; font-size: 0.9rem;">CT4005NT - Computer Hardware and Software Architectures</p>
+                </div>
+            </div>
+            <div class="slide-number">1 / 12</div>
+        </div>
+
+        <!-- Slide 2: What is RAID? -->
+        <div class="slide">
+            <h2>What is RAID?</h2>
+            <p style="font-size: 1.8rem; margin-bottom: 2rem;">
+                <span class="highlight">R</span>edundant 
+                <span class="highlight">A</span>rray of 
+                <span class="highlight">I</span>ndependent 
+                <span class="highlight">D</span>isks
+            </p>
+            <div class="card float-anim">
+                <p style="margin: 0;">A storage virtualization technology that combines multiple physical disk drive components into one or more logical units.</p>
+            </div>
+            <br>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1rem;">
+                <div>
+                    <h3 style="font-size: 1.2rem; color: var(--accent-color); margin-bottom: 0.5rem;">Core Purpose</h3>
+                    <ul>
+                        <li><strong>Data Redundancy</strong> (Safety)</li>
+                        <li><strong>Performance</strong> (Speed)</li>
+                    </ul>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.2); border-radius: 12px;">
+                    <p style="margin: 0; font-style: italic; font-size: 1rem;">"To the OS, RAID is just one big disk."</p>
+                </div>
+            </div>
+            <div class="slide-number">2 / 12</div>
+        </div>
+
+        <!-- Slide 3: Why RAID? -->
+        <div class="slide">
+            <h2>Why do we need RAID?</h2>
+            <div class="grid-2">
+                <div class="card" style="border-left: 4px solid #ff4757;">
+                    <h3 style="color: #ff4757; margin-bottom: 1rem;">The Problem</h3>
+                    <ul>
+                        <li>Physical drives <strong>fail</strong>.</li>
+                        <li>Failure = <strong>Permanent Data Loss</strong>.</li>
+                        <li>Downtime is expensive.</li>
+                    </ul>
+                </div>
+                <div class="card" style="border-left: 4px solid #2ed573;">
+                    <h3 style="color: #2ed573; margin-bottom: 1rem;">The Solution</h3>
+                    <ul>
+                        <li>Store data across multiple disks.</li>
+                        <li>Recover from failures automatically.</li>
+                        <li>Ensure <strong>Business Continuity</strong>.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="slide-number">3 / 12</div>
+        </div>
+
+        <!-- Slide 4: Key Terms -->
+        <div class="slide">
+            <h2>Key Terms</h2>
+            <div style="display: grid; gap: 1.5rem;">
+                <div class="card" style="display: flex; align-items: center; gap: 1.5rem;">
+                    <div style="background: var(--accent-color); width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #000;">S</div>
+                    <div>
+                        <h3 style="font-size: 1.4rem; margin-bottom: 0.2rem;">Striping</h3>
+                        <p style="font-size: 1rem; margin: 0; opacity: 0.8;">Splitting data across drives. Increases Speed.</p>
+                    </div>
+                </div>
+                <div class="card" style="display: flex; align-items: center; gap: 1.5rem;">
+                    <div style="background: var(--secondary-accent); width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #fff;">M</div>
+                    <div>
+                        <h3 style="font-size: 1.4rem; margin-bottom: 0.2rem;">Mirroring</h3>
+                        <p style="font-size: 1rem; margin: 0; opacity: 0.8;">Duplicating data. Increases Safety.</p>
+                    </div>
+                </div>
+                <div class="card" style="display: flex; align-items: center; gap: 1.5rem;">
+                    <div style="background: #ff0055; width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #fff;">P</div>
+                    <div>
+                        <h3 style="font-size: 1.4rem; margin-bottom: 0.2rem;">Parity</h3>
+                        <p style="font-size: 1rem; margin: 0; opacity: 0.8;">Calculated data for recovery. Efficient Safety.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">4 / 12</div>
+        </div>
+
+        <!-- Slide 5: Hardware vs Software RAID -->
+        <div class="slide">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <h2>Hardware vs Software</h2>
+                <span style="font-size: 0.9rem; padding: 0.5rem 1rem; background: rgba(255,255,255,0.1); border-radius: 20px;">Tutorial Q2</span>
+            </div>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>Software RAID</th>
+                        <th>Hardware RAID</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Management</strong></td>
+                        <td>Host OS & CPU</td>
+                        <td class="highlight">Dedicated Controller</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Performance</strong></td>
+                        <td>Uses CPU Resources</td>
+                        <td class="highlight">Offloaded (Fast)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cost</strong></td>
+                        <td class="highlight">Low (No extra hardware)</td>
+                        <td>High (Controller Card)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Reliability</strong></td>
+                        <td>OS Dependent</td>
+                        <td class="highlight">Independent + Battery Backup</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="slide-number">5 / 12</div>
+        </div>
+
+        <!-- Slide 6: RAID Levels Overview -->
+        <div class="slide">
+            <h2>RAID Levels Overview</h2>
+            <p>Standard levels optimizing for different goals:</p>
+            <div class="grid-2" style="margin-top: 2rem;">
+                <div style="display: grid; gap: 1rem;">
+                    <div class="card" style="padding: 1rem;"><strong>RAID 0</strong>: Striping (Speed)</div>
+                    <div class="card" style="padding: 1rem;"><strong>RAID 1</strong>: Mirroring (Safety)</div>
+                    <div class="card" style="padding: 1rem;"><strong>RAID 5</strong>: Striping + Parity</div>
+                </div>
+                <div style="display: grid; gap: 1rem;">
+                    <div class="card" style="padding: 1rem;"><strong>RAID 6</strong>: Double Parity</div>
+                    <div class="card" style="padding: 1rem;"><strong>RAID 10</strong>: Nested (1+0)</div>
+                </div>
+            </div>
+            <div class="slide-number">6 / 12</div>
+        </div>
+
+        <!-- Slide 7: RAID 0 -->
+        <div class="slide">
+            <h2>RAID 0 <span style="font-weight: 300; opacity: 0.6;">(Striping)</span></h2>
+            <div class="grid-2">
+                <div>
+                    <p>Splits data evenly across disks.</p>
+                    <ul style="margin-top: 2rem;">
+                        <li><strong>Min Disks</strong>: 2</li>
+                        <li><strong>Redundancy</strong>: <span style="color: #ff4757;">None</span></li>
+                        <li><strong>Utilization</strong>: 100%</li>
+                    </ul>
+                    <div class="card" style="margin-top: 2rem;">
+                        <p>❌ <strong>Zero Fault Tolerance</strong></p>
+                        <p style="font-size: 0.9rem; opacity: 0.7;">One drive fails = All data lost.</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="raid-demo">
+                        <div class="disk">
+                            <div class="block d" style="animation-delay: 0.3s">3</div>
+                            <div class="block d" style="animation-delay: 0.1s">1</div>
+                        </div>
+                        <div class="disk">
+                            <div class="block d" style="animation-delay: 0.4s">4</div>
+                            <div class="block d" style="animation-delay: 0.2s">2</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 0.5rem;">Verdict</h3>
+                        <p>✅ Extreme Speed</p>
+                        <p>✅ Full Capacity</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">7 / 12</div>
+        </div>
+
+        <!-- Slide 8: RAID 1 -->
+        <div class="slide">
+            <h2>RAID 1 <span style="font-weight: 300; opacity: 0.6;">(Mirroring)</span></h2>
+            <div class="grid-2">
+                <div>
+                    <p>Exact copy of data on second disk.</p>
+                    <ul style="margin-top: 2rem;">
+                        <li><strong>Min Disks</strong>: 2</li>
+                        <li><strong>Redundancy</strong>: <span style="color: #2ed573;">High (1 Drive)</span></li>
+                        <li><strong>Utilization</strong>: 50%</li>
+                    </ul>
+                    <div class="card" style="margin-top: 2rem;">
+                        <p>❌ <strong>Expensive</strong> (50% loss)</p>
+                        <p>❌ Slower Writes</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="raid-demo">
+                        <div class="disk">
+                            <div class="block m" style="animation-delay: 0.3s">2</div>
+                            <div class="block m" style="animation-delay: 0.1s">1</div>
+                        </div>
+                        <div class="disk">
+                            <div class="block m" style="animation-delay: 0.3s">2</div>
+                            <div class="block m" style="animation-delay: 0.1s">1</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 0.5rem;">Verdict</h3>
+                        <p>✅ Simple Recovery</p>
+                        <p>✅ Good Read Speed</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">8 / 12</div>
+        </div>
+
+        <!-- Slide 9: RAID 5 -->
+        <div class="slide">
+            <h2>RAID 5 <span style="font-weight: 300; opacity: 0.6;">(Striping + Parity)</span></h2>
+            <div class="grid-2">
+                <div>
+                    <p>Data + Parity striped across all drives.</p>
+                    <ul style="margin-top: 2rem;">
+                        <li><strong>Min Disks</strong>: 3</li>
+                        <li><strong>Redundancy</strong>: <span style="color: #2ed573;">1 Drive Failure</span></li>
+                        <li><strong>Utilization</strong>: (N-1) Disks</li>
+                    </ul>
+                    <div class="card" style="margin-top: 2rem;">
+                        <p>❌ Slower Writes (Parity Calc)</p>
+                        <p>❌ Complex Rebuild</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="raid-demo">
+                        <div class="disk">
+                            <div class="block d" style="animation-delay: 0.4s">3</div>
+                            <div class="block d" style="animation-delay: 0.1s">1</div>
+                        </div>
+                        <div class="disk">
+                            <div class="block p" style="animation-delay: 0.5s">P2</div>
+                            <div class="block d" style="animation-delay: 0.2s">2</div>
+                        </div>
+                        <div class="disk">
+                            <div class="block d" style="animation-delay: 0.6s">4</div>
+                            <div class="block p" style="animation-delay: 0.3s">P1</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 0.5rem;">Verdict</h3>
+                        <p>✅ Balanced Performance</p>
+                        <p>✅ Efficient Storage</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">9 / 12</div>
+        </div>
+
+        <!-- Slide 10: RAID 6 -->
+        <div class="slide">
+            <h2>RAID 6 <span style="font-weight: 300; opacity: 0.6;">(Double Parity)</span></h2>
+            <div class="grid-2">
+                <div>
+                    <p>Like RAID 5, but with two parity blocks.</p>
+                    <ul style="margin-top: 2rem;">
+                        <li><strong>Min Disks</strong>: 4</li>
+                        <li><strong>Redundancy</strong>: <span style="color: #2ed573;">2 Simultaneous Failures</span></li>
+                        <li><strong>Utilization</strong>: (N-2) Disks</li>
+                    </ul>
+                    <div class="card" style="margin-top: 2rem;">
+                        <p>❌ Heavy Write Penalty</p>
+                        <p>❌ Requires more hardware</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="raid-demo">
+                        <div class="disk">
+                            <div class="block d" style="animation-delay: 0.5s">3</div>
+                            <div class="block d" style="animation-delay: 0.1s">1</div>
+                        </div>
+                        <div class="disk">
+                            <div class="block d" style="animation-delay: 0.6s">4</div>
+                            <div class="block d" style="animation-delay: 0.2s">2</div>
+                        </div>
+                        <div class="disk">
+                            <div class="block p" style="animation-delay: 0.7s">P2</div>
+                            <div class="block p" style="animation-delay: 0.3s">P1</div>
+                        </div>
+                        <div class="disk">
+                            <div class="block q" style="animation-delay: 0.8s">Q2</div>
+                            <div class="block q" style="animation-delay: 0.4s">Q1</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 0.5rem;">Verdict</h3>
+                        <p>✅ Extreme Reliability</p>
+                        <p>✅ Good for Large Arrays</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">10 / 12</div>
+        </div>
+
+        <!-- Slide 11: RAID 10 -->
+        <div class="slide">
+            <h2>RAID 10 <span style="font-weight: 300; opacity: 0.6;">(Nested)</span></h2>
+            <div class="grid-2">
+                <div>
+                    <p>Striping (RAID 0) over Mirroring (RAID 1).</p>
+                    <ul style="margin-top: 2rem;">
+                        <li><strong>Min Disks</strong>: 4</li>
+                        <li><strong>Redundancy</strong>: High</li>
+                        <li><strong>Utilization</strong>: 50%</li>
+                    </ul>
+                    <div class="card" style="margin-top: 2rem;">
+                        <p>❌ <strong>Most Expensive</strong></p>
+                    </div>
+                </div>
+                <div>
+                    <div class="raid-demo">
+                        <!-- Pair 1 -->
+                        <div class="disk" style="border-color: var(--accent-color);">
+                            <div class="block d" style="animation-delay: 0.1s">1</div>
+                        </div>
+                        <div class="disk" style="border-color: var(--accent-color); margin-right: 1rem;">
+                            <div class="block d" style="animation-delay: 0.1s">1</div>
+                        </div>
+                        <!-- Pair 2 -->
+                        <div class="disk" style="border-color: var(--secondary-accent);">
+                            <div class="block d" style="animation-delay: 0.2s">2</div>
+                        </div>
+                        <div class="disk" style="border-color: var(--secondary-accent);">
+                            <div class="block d" style="animation-delay: 0.2s">2</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 0.5rem;">Verdict</h3>
+                        <p>✅ Best Overall Performance</p>
+                        <p>✅ Fast Rebuilds</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">11 / 12</div>
+        </div>
+
+        <!-- Quiz Section -->
+        
+        <!-- Q1 -->
+        <div class="slide">
+            <h2>Quiz: Question 1</h2>
+            <p style="text-align: center; font-size: 1.5rem;">What does <strong>RAID</strong> stand for?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Random Array of Independent Disks</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">Redundant Array of Independent Disks</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Rapid Access of Internal Drives</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Redundant Array of Inexpensive Data</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q2 -->
+        <div class="slide">
+            <h2>Quiz: Question 2</h2>
+            <p style="text-align: center; font-size: 1.5rem;">Which RAID level offers <strong>ZERO</strong> redundancy?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">RAID 0</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 1</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 5</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 10</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q3 -->
+        <div class="slide">
+            <h2>Quiz: Question 3</h2>
+            <p style="text-align: center; font-size: 1.5rem;">What is the <strong>minimum</strong> number of drives for RAID 5?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">2 Drives</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">3 Drives</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">4 Drives</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">5 Drives</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q4 -->
+        <div class="slide">
+            <h2>Quiz: Question 4</h2>
+            <p style="text-align: center; font-size: 1.5rem;">Which RAID level can withstand <strong>two</strong> simultaneous drive failures?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 1</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 5</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">RAID 6</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 0</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q5 -->
+        <div class="slide">
+            <h2>Quiz: Question 5</h2>
+            <p style="text-align: center; font-size: 1.5rem;">What is the primary benefit of <strong>Striping</strong>?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Data Redundancy</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">Increased Performance (Speed)</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Lower Cost</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Easy Data Recovery</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q6 -->
+        <div class="slide">
+            <h2>Quiz: Question 6</h2>
+            <p style="text-align: center; font-size: 1.5rem;">Which of these is a <strong>Nested</strong> RAID level?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 1</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 5</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">RAID 10</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 6</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q7 -->
+        <div class="slide">
+            <h2>Quiz: Question 7</h2>
+            <p style="text-align: center; font-size: 1.5rem;">In RAID 1 with two 1TB drives, what is the <strong>usable capacity</strong>?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">2 TB</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">1 TB</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">1.5 TB</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">0.5 TB</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q8 -->
+        <div class="slide">
+            <h2>Quiz: Question 8</h2>
+            <p style="text-align: center; font-size: 1.5rem;">Which mechanism does RAID 5 use for fault tolerance?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Mirroring</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">Parity</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Duplication</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Striping only</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q9 -->
+        <div class="slide">
+            <h2>Quiz: Question 9</h2>
+            <p style="text-align: center; font-size: 1.5rem;">Which type of RAID requires a dedicated controller card?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Software RAID</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">Hardware RAID</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">OS RAID</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">Virtual RAID</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Q10 -->
+        <div class="slide">
+            <h2>Quiz: Question 10</h2>
+            <p style="text-align: center; font-size: 1.5rem;">Which RAID level is best for balancing speed, efficiency, and safety?</p>
+            <div class="mcq-container">
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 0</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">RAID 1</div>
+                <div class="mcq-option" onclick="checkAnswer(this, true)" data-correct="true">RAID 5</div>
+                <div class="mcq-option" onclick="checkAnswer(this, false)">JBOD</div>
+            </div>
+            <div class="slide-number"></div>
+        </div>
+
+        <!-- Slide 22: Summary -->
+        <div class="slide">
+            <h2>Summary</h2>
+            <div class="card" style="text-align: center; padding: 3rem;">
+                <p style="font-size: 1.5rem; margin-bottom: 2rem;">Choose the right RAID for the job:</p>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: left;">
+                    <div style="padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                        <strong style="color: var(--accent-color);">Speed Only?</strong><br>RAID 0
+                    </div>
+                    <div style="padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                        <strong style="color: var(--accent-color);">Critical Data?</strong><br>RAID 1 or 10
+                    </div>
+                    <div style="padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                        <strong style="color: var(--accent-color);">Balance?</strong><br>RAID 5
+                    </div>
+                    <div style="padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                        <strong style="color: var(--accent-color);">Max Safety?</strong><br>RAID 6
+                    </div>
+                </div>
+            </div>
+            <h3 style="text-align: center; margin-top: 3rem; font-size: 2rem;">Thank You!</h3>
+            <div class="slide-number">12 / 12</div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="prevSlide()">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                Previous
+            </button>
+            <button class="btn" onclick="nextSlide()">
+                Next
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const progressBar = document.getElementById('progressBar');
+
+        function updateSlides() {
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active', 'prev', 'next');
+                
+                // Reset animations by removing and re-adding the slide element to DOM (trick)
+                // Or better, just rely on class changes. 
+                // To re-trigger CSS animations, we can use a small timeout or reflow.
+                
+                if (index === currentSlide) {
+                    slide.style.display = 'flex'; // Ensure it's visible for calculation
+                    void slide.offsetWidth; // Trigger reflow
+                    slide.classList.add('active');
+                } else if (index < currentSlide) {
+                    slide.classList.add('prev');
+                } else {
+                    slide.classList.add('next');
+                }
+            });
+            
+            const progress = ((currentSlide + 1) / slides.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            
+            // Update slide number dynamically
+            const numberDisplay = slide.querySelector('.slide-number');
+            if (numberDisplay) {
+                numberDisplay.textContent = `${currentSlide + 1} / ${slides.length}`;
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlides();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlides();
+            }
+        }
+        
+        function checkAnswer(btn, isCorrect) {
+            const parent = btn.parentElement;
+            const options = parent.querySelectorAll('.mcq-option');
+            
+            // Disable all options to prevent multiple guesses
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+            });
+            
+            if (isCorrect) {
+                btn.classList.add('correct');
+            } else {
+                btn.classList.add('wrong');
+                // Highlight the correct one
+                const correctBtn = parent.querySelector('[data-correct="true"]');
+                if (correctBtn) correctBtn.classList.add('correct');
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+
+        // Initialize
+        updateSlides();
+    </script>
+<!-- Code injected by live-server -->
+<script>
+	// <![CDATA[  <-- For SVG support
+	if ('WebSocket' in window) {
+		(function () {
+			function refreshCSS() {
+				var sheets = [].slice.call(document.getElementsByTagName("link"));
+				var head = document.getElementsByTagName("head")[0];
+				for (var i = 0; i < sheets.length; ++i) {
+					var elem = sheets[i];
+					var parent = elem.parentElement || head;
+					parent.removeChild(elem);
+					var rel = elem.rel;
+					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
+						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
+						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
+					}
+					parent.appendChild(elem);
+				}
+			}
+			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
+			var address = protocol + window.location.host + window.location.pathname + '/ws';
+			var socket = new WebSocket(address);
+			socket.onmessage = function (msg) {
+				if (msg.data == 'reload') window.location.reload();
+				else if (msg.data == 'refreshcss') refreshCSS();
+			};
+			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
+				console.log('Live reload enabled.');
+				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
+			}
+		})();
+	}
+	else {
+		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
+	}
+	// ]]>
+</script>
+</body>
+</html>
